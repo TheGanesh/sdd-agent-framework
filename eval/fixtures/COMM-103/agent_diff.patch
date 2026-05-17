@@ -1,0 +1,118 @@
+diff --git a/app/src/main/java/com/example/commerce/service/EligibilityService.java b/app/src/main/java/com/example/commerce/service/EligibilityService.java
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/commerce/service/EligibilityService.java
+@@ -0,0 +1,22 @@
++package com.example.commerce.service;
++
++import com.example.commerce.domain.Customer;
++import com.example.commerce.domain.Plan;
++import com.example.commerce.domain.PlanType;
++import com.example.commerce.exception.BusinessRuleException;
++import org.springframework.stereotype.Service;
++
++@Service
++public class EligibilityService {
++
++    static final int POSTPAID_MIN_ELIGIBILITY = 60;
++
++    public void assertCustomerEligibleForPlan(Customer customer, Plan plan) {
++        if (plan.getType() == PlanType.POSTPAID
++                && customer.getEligibilityScore() < POSTPAID_MIN_ELIGIBILITY) {
++            throw new BusinessRuleException("ELIGIBILITY_FAILED",
++                    "Customer eligibility score below threshold for postpaid plan");
++        }
++    }
++}
+diff --git a/app/src/main/java/com/example/commerce/service/OrderService.java b/app/src/main/java/com/example/commerce/service/OrderService.java
+--- a/app/src/main/java/com/example/commerce/service/OrderService.java
++++ b/app/src/main/java/com/example/commerce/service/OrderService.java
+@@ -14,18 +14,21 @@ import org.springframework.stereotype.Service;
+ @Service
+ public class OrderService {
+
+-    private static final int POSTPAID_MIN_ELIGIBILITY = 60;
+-
+     private final OrderRepository orderRepository;
+     private final CustomerRepository customerRepository;
+     private final PhoneRepository phoneRepository;
+     private final PlanRepository planRepository;
++    private final EligibilityService eligibilityService;
+
+     public OrderService(OrderRepository orderRepository,
+                         CustomerRepository customerRepository,
+                         PhoneRepository phoneRepository,
+-                        PlanRepository planRepository) {
++                        PlanRepository planRepository,
++                        EligibilityService eligibilityService) {
+         this.orderRepository = orderRepository;
+         this.customerRepository = customerRepository;
+         this.phoneRepository = phoneRepository;
+         this.planRepository = planRepository;
++        this.eligibilityService = eligibilityService;
+     }
+
+     public Order createOrder(CreateOrderRequest request) {
+@@ -36,11 +36,12 @@ public class OrderService {
+         Plan plan = planRepository.findById(request.getPlanId())
+                 .orElseThrow(() -> new NotFoundException("Plan not found: " + request.getPlanId()));
+
+-        if (plan.getType() == PlanType.POSTPAID
+-                && customer.getEligibilityScore() < POSTPAID_MIN_ELIGIBILITY) {
+-            throw new BusinessRuleException("ELIGIBILITY_FAILED",
+-                    "Customer eligibility score below threshold for postpaid plan");
+-        }
++        eligibilityService.assertCustomerEligibleForPlan(customer, plan);
++
++        if (plan.isRequires5g() && !phone.isSupports5g()) {
++            throw new BusinessRuleException("INCOMPATIBLE_PHONE_PLAN",
++                    "Selected plan requires a 5G-capable phone");
++        }
+
+         Order order = new Order(customer.getId(), phone.getId(), plan.getId(), OrderStatus.CREATED);
+         return orderRepository.save(order);
+diff --git a/app/src/test/java/com/example/commerce/service/EligibilityServiceTest.java b/app/src/test/java/com/example/commerce/service/EligibilityServiceTest.java
+new file mode 100644
+--- /dev/null
++++ b/app/src/test/java/com/example/commerce/service/EligibilityServiceTest.java
+@@ -0,0 +1,42 @@
++package com.example.commerce.service;
++
++import com.example.commerce.domain.Customer;
++import com.example.commerce.domain.Plan;
++import com.example.commerce.domain.PlanType;
++import com.example.commerce.exception.BusinessRuleException;
++import org.junit.jupiter.api.Test;
++
++import java.math.BigDecimal;
++
++import static org.assertj.core.api.Assertions.assertThatCode;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++class EligibilityServiceTest {
++
++    private final EligibilityService service = new EligibilityService();
++
++    @Test
++    void postpaidEligibleCustomer_passes() {
++        Customer c = new Customer("A", "a@x.com", 80);
++        Plan p = new Plan("Unlimited 5G", new BigDecimal("85"), 999, PlanType.POSTPAID, true);
++        assertThatCode(() -> service.assertCustomerEligibleForPlan(c, p)).doesNotThrowAnyException();
++    }
++
++    @Test
++    void postpaidIneligibleCustomer_throws() {
++        Customer c = new Customer("B", "b@x.com", 30);
++        Plan p = new Plan("Unlimited 5G", new BigDecimal("85"), 999, PlanType.POSTPAID, true);
++        assertThatThrownBy(() -> service.assertCustomerEligibleForPlan(c, p))
++                .isInstanceOf(BusinessRuleException.class)
++                .hasMessageContaining("eligibility");
++    }
++
++    @Test
++    void prepaidPlan_alwaysPasses() {
++        Customer c = new Customer("C", "c@x.com", 0);
++        Plan p = new Plan("Prepaid Starter", new BigDecimal("25"), 10, PlanType.PREPAID, false);
++        assertThatCode(() -> service.assertCustomerEligibleForPlan(c, p)).doesNotThrowAnyException();
++    }
++}

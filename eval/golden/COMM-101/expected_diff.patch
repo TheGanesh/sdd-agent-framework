@@ -1,0 +1,42 @@
+diff --git a/app/src/main/java/com/example/commerce/service/OrderService.java b/app/src/main/java/com/example/commerce/service/OrderService.java
+--- a/app/src/main/java/com/example/commerce/service/OrderService.java
++++ b/app/src/main/java/com/example/commerce/service/OrderService.java
+@@ -41,6 +41,11 @@ public class OrderService {
+                     "Customer eligibility score below threshold for postpaid plan");
+         }
+
++        if (plan.isRequires5g() && !phone.isSupports5g()) {
++            throw new BusinessRuleException("INCOMPATIBLE_PHONE_PLAN",
++                    "Selected plan requires a 5G-capable phone");
++        }
++
+         Order order = new Order(customer.getId(), phone.getId(), plan.getId(), OrderStatus.CREATED);
+         return orderRepository.save(order);
+     }
+diff --git a/app/src/test/java/com/example/commerce/service/OrderServiceTest.java b/app/src/test/java/com/example/commerce/service/OrderServiceTest.java
+--- a/app/src/test/java/com/example/commerce/service/OrderServiceTest.java
++++ b/app/src/test/java/com/example/commerce/service/OrderServiceTest.java
+@@ -85,4 +85,23 @@ class OrderServiceTest {
+         assertThatThrownBy(() -> service.createOrder(req))
+                 .isInstanceOf(NotFoundException.class);
+     }
++
++    @Test
++    void createOrder_rejects5gPlanWithNon5gPhone() {
++        Customer eligible = new Customer("A", "a@x.com", 80);
++        Phone non5g = new Phone("Nokia", "G22", new BigDecimal("199"), false);
++        Plan fiveG = new Plan("Unlimited 5G", new BigDecimal("85"), 999, PlanType.POSTPAID, true);
++
++        when(customerRepository.findById(1L)).thenReturn(Optional.of(eligible));
++        when(phoneRepository.findById(1L)).thenReturn(Optional.of(non5g));
++        when(planRepository.findById(1L)).thenReturn(Optional.of(fiveG));
++
++        CreateOrderRequest req = new CreateOrderRequest();
++        req.setCustomerId(1L); req.setPhoneId(1L); req.setPlanId(1L);
++
++        assertThatThrownBy(() -> service.createOrder(req))
++                .isInstanceOf(BusinessRuleException.class)
++                .hasMessageContaining("5G");
++        verify(orderRepository, never()).save(any(Order.class));
++    }
+ }

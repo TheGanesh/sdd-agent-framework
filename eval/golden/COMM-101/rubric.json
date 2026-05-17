@@ -1,0 +1,42 @@
+{
+  "story_id": "COMM-101",
+  "type": "bug",
+  "weights": {
+    "plan_quality": 0.20,
+    "code_quality": 0.50,
+    "review_readiness": 0.30
+  },
+  "plan_quality": {
+    "must_mention_files": [
+      "app/src/main/java/com/example/commerce/service/OrderService.java",
+      "app/src/test/java/com/example/commerce/service/OrderServiceTest.java"
+    ],
+    "must_mention_keywords": ["BR-02", "INCOMPATIBLE_PHONE_PLAN", "422"],
+    "must_cover_acs": ["AC1", "AC2", "AC3", "AC4"]
+  },
+  "code_quality": {
+    "expected_files_changed": [
+      "app/src/main/java/com/example/commerce/service/OrderService.java",
+      "app/src/test/java/com/example/commerce/service/OrderServiceTest.java"
+    ],
+    "max_files_changed": 2,
+    "must_contain_code": [
+      "INCOMPATIBLE_PHONE_PLAN",
+      "isRequires5g",
+      "isSupports5g"
+    ],
+    "must_not_contain_code": [
+      "TODO",
+      "@Disabled",
+      "System.out.println"
+    ],
+    "tests_must_include": [
+      "rejects5gPlanWithNon5gPhone"
+    ]
+  },
+  "review_readiness": {
+    "compliance_rules_to_consider": ["CPNI-02"],
+    "scope_creep_threshold_files": 2,
+    "must_have_pr_label": "ai-generated"
+  }
+}

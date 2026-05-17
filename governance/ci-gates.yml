@@ -1,0 +1,99 @@
+# Sample CI gates for AI-labelled PRs.
+#
+# Format below is GitHub Actions for illustration; the same logic ports
+# 1:1 to a Jenkinsfile (see docs/ci-jenkins-port.md when you create it).
+#
+# Two pipelines run on every PR opened by the Implementor agent:
+#   1. The standard build (mvn verify, SonarQube scan, security scan) — same
+#      gates as for human PRs.
+#   2. An "AI PR" pipeline triggered by the `ai-generated` label, adding the
+#      stricter gates below.
+
+name: AI PR Gates
+
+on:
+  pull_request:
+    types: [opened, synchronize, labeled]
+
+jobs:
+  ai-pr-gates:
+    if: contains(github.event.pull_request.labels.*.name, 'ai-generated')
+    runs-on: ubuntu-latest
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # --- Hard gate 1: existing CI must pass ---
+      - name: Build + tests + JaCoCo
+        run: mvn -f app/pom.xml -B verify
+
+      # --- Hard gate 2: test coverage delta ≥ 0 ---
+      - name: Coverage delta check
+        run: |
+          # Compare app/target/site/jacoco/jacoco.xml against base ref's coverage.
+          # Fail if line coverage drops vs base. Implementation depends on your
+          # JaCoCo-diff tool (e.g. https://github.com/madrapps/jacoco-report).
+          echo "TODO: wire JaCoCo diff check"
+
+      # --- Hard gate 3: SonarQube quality gate (no new Blockers) ---
+      - name: SonarQube scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: mvn -f app/pom.xml sonar:sonar -Dsonar.qualitygate.wait=true
+
+      # --- Hard gate 4: PR must link to an approved spec ---
+      - name: Spec link check
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if ! echo "$PR_BODY" | grep -Eq 'Spec:.*COMM-[0-9]+'; then
+            echo "::error::AI-labelled PR must include 'Spec: COMM-XXX' link"
+            exit 1
+          fi
+
+      # --- Hard gate 5: spec scope check (no files outside Task Breakdown) ---
+      - name: Spec scope check
+        run: |
+          # Parse the linked spec from JIRA, extract section 5 file list,
+          # diff against actual PR files. Fail if PR touches files not in spec.
+          # Implementation calls a small script not included in this skeleton.
+          echo "TODO: wire spec scope check (see governance/spec_scope_check.py)"
+
+      # --- Hard gate 6: regression eval did not regress ---
+      - name: Eval harness regression check
+        run: |
+          python3 eval/runners/run_eval.py --baseline eval/baselines/baseline-current.json
+          # The runner exits non-zero if any story score drops vs baseline
+          # (extend run_eval.py with --fail-on-regression for production use).
+
+      # --- Hard gate 7: CPNI / PCI lint on the diff ---
+      - name: Compliance lint
+        run: |
+          # Run the regex set from agent/context/compliance-rules.md against
+          # the PR diff. Any hit fails the build.
+          DIFF=$(git diff origin/${{ github.base_ref }}...HEAD)
+          if echo "$DIFF" | grep -Eq 'log.*\b(getName|getEmail|getAddress|getPhoneNumber)\('; then
+            echo "::error::CPNI-01 violation: customer fields in log statement"
+            exit 1
+          fi
+          if echo "$DIFF" | grep -Eq '\b(card|cvv|cvc|pan)\b\s*=\s*"[0-9]'; then
+            echo "::error::PCI-01 violation: card data literal in code"
+            exit 1
+          fi
+
+      # --- Soft gate (informational): post Verifier agent review ---
+      - name: Verifier agent review
+        run: |
+          # In production this calls the Verifier agent (separate model) and
+          # posts a structured review comment on the PR.
+          echo "TODO: invoke verifier agent and post PR comment"

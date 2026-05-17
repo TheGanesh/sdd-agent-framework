@@ -1,0 +1,75 @@
+# Sample CI job for the Inspect AI eval suite (GitHub Actions syntax).
+# Port to Jenkinsfile by translating the steps — the logic is identical.
+
+name: SDD Agent Eval
+
+on:
+  pull_request:
+    paths:
+      - 'inspect-evals/**'
+      - 'agent/**'
+      - 'sdd/**'
+  workflow_dispatch:
+
+jobs:
+  inspect-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Inspect AI
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ./inspect-evals
+
+      # Stage B: replay-only (no Docker needed; fast)
+      - name: Run replay eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          cd inspect-evals
+          inspect eval tasks/windsurf_replay.py \
+            --model anthropic/claude-opus-4-7 \
+            --log-dir ./logs \
+            --no-view
+
+      - name: Compare to baseline (fail on regression)
+        run: |
+          cd inspect-evals
+          python3 compare_to_baseline.py ./logs ./baselines/current.json
+
+      - name: Upload eval log artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inspect-eval-logs
+          path: inspect-evals/logs/
+
+  # Stage C runs on a schedule (slower because it spins up Docker per Sample)
+  inspect-eval-agent:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install Inspect AI
+        run: pip install -e ./inspect-evals
+      - name: Run agent eval (Stage C)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          cd inspect-evals
+          inspect eval tasks/sdd_agent_e2e.py \
+            --model anthropic/claude-opus-4-7 \
+            --sandbox docker \
+            --log-dir ./logs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-eval-logs
+          path: inspect-evals/logs/

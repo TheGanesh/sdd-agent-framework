@@ -1,0 +1,14 @@
+# Docker Compose file used by Inspect AI's sandbox provider.
+#
+# Inspect AI launches one container per Sample, sharing the image so the
+# Maven cache survives across runs. The default service must be named
+# `default` for Inspect AI to discover it.
+
+services:
+  default:
+    build:
+      context: ../..   # build from the repo root so the Dockerfile can see app/pom.xml
+      dockerfile: inspect-evals/sandbox/Dockerfile
+    working_dir: /work
+    # Inspect AI mounts the working directory automatically and runs the
+    # agent via the bash() tool. No additional config required here.

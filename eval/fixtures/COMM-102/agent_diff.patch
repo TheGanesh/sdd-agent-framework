@@ -1,0 +1,68 @@
+diff --git a/app/src/main/java/com/example/commerce/service/OrderService.java b/app/src/main/java/com/example/commerce/service/OrderService.java
+--- a/app/src/main/java/com/example/commerce/service/OrderService.java
++++ b/app/src/main/java/com/example/commerce/service/OrderService.java
+@@ -56,4 +56,14 @@ public class OrderService {
+         return orderRepository.findById(id)
+                 .orElseThrow(() -> new NotFoundException("Order not found: " + id));
+     }
++
++    public Order cancelOrder(Long id) {
++        Order order = getOrder(id);
++        if (order.getStatus() != OrderStatus.CREATED) {
++            throw new BusinessRuleException("ORDER_NOT_CANCELLABLE",
++                    "Only orders in CREATED state can be cancelled");
++        }
++        order.setStatus(OrderStatus.CANCELLED);
++        return orderRepository.save(order);
++    }
+ }
+diff --git a/app/src/main/java/com/example/commerce/controller/OrderController.java b/app/src/main/java/com/example/commerce/controller/OrderController.java
+--- a/app/src/main/java/com/example/commerce/controller/OrderController.java
++++ b/app/src/main/java/com/example/commerce/controller/OrderController.java
+@@ -29,4 +29,9 @@ public class OrderController {
+     public OrderResponse get(@PathVariable Long id) {
+         return OrderResponse.from(orderService.getOrder(id));
+     }
++
++    @PostMapping("/{id}/cancel")
++    public OrderResponse cancel(@PathVariable Long id) {
++        return OrderResponse.from(orderService.cancelOrder(id));
++    }
+ }
+diff --git a/app/src/test/java/com/example/commerce/service/OrderServiceTest.java b/app/src/test/java/com/example/commerce/service/OrderServiceTest.java
+--- a/app/src/test/java/com/example/commerce/service/OrderServiceTest.java
++++ b/app/src/test/java/com/example/commerce/service/OrderServiceTest.java
+@@ -90,4 +90,40 @@ class OrderServiceTest {
+         assertThatThrownBy(() -> service.createOrder(req))
+                 .isInstanceOf(NotFoundException.class);
+     }
++
++    @Test
++    void cancelOrder_marksCreatedOrderAsCancelled() {
++        Order existing = new Order(1L, 1L, 1L, OrderStatus.CREATED);
++        when(orderRepository.findById(1L)).thenReturn(Optional.of(existing));
++        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
++
++        Order result = service.cancelOrder(1L);
++        assertThat(result.getStatus()).isEqualTo(OrderStatus.CANCELLED);
++    }
++
++    @Test
++    void cancelOrder_rejectsAlreadyCancelledOrder() {
++        Order cancelled = new Order(1L, 1L, 1L, OrderStatus.CANCELLED);
++        when(orderRepository.findById(1L)).thenReturn(Optional.of(cancelled));
++
++        assertThatThrownBy(() -> service.cancelOrder(1L))
++                .isInstanceOf(BusinessRuleException.class)
++                .hasMessageContaining("CREATED");
++    }
++
++    @Test
++    void cancelOrder_rejectsConfirmedOrder() {
++        Order confirmed = new Order(1L, 1L, 1L, OrderStatus.CONFIRMED);
++        when(orderRepository.findById(1L)).thenReturn(Optional.of(confirmed));
++
++        assertThatThrownBy(() -> service.cancelOrder(1L))
++                .isInstanceOf(BusinessRuleException.class);
++    }
+ }

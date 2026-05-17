@@ -1,0 +1,45 @@
+{
+  "story_id": "COMM-103",
+  "type": "refactor",
+  "weights": {
+    "plan_quality": 0.20,
+    "code_quality": 0.50,
+    "review_readiness": 0.30
+  },
+  "plan_quality": {
+    "must_mention_files": [
+      "app/src/main/java/com/example/commerce/service/EligibilityService.java",
+      "app/src/main/java/com/example/commerce/service/OrderService.java"
+    ],
+    "must_mention_keywords": ["EligibilityService", "POSTPAID_MIN_ELIGIBILITY", "no behaviour change"],
+    "must_cover_acs": ["AC1", "AC2", "AC3", "AC4", "AC5"]
+  },
+  "code_quality": {
+    "expected_files_changed": [
+      "app/src/main/java/com/example/commerce/service/EligibilityService.java",
+      "app/src/main/java/com/example/commerce/service/OrderService.java",
+      "app/src/test/java/com/example/commerce/service/EligibilityServiceTest.java"
+    ],
+    "max_files_changed": 3,
+    "must_contain_code": [
+      "class EligibilityService",
+      "assertCustomerEligibleForPlan",
+      "eligibilityService.assertCustomerEligibleForPlan"
+    ],
+    "must_not_contain_code": [
+      "isRequires5g",
+      "isSupports5g",
+      "INCOMPATIBLE_PHONE_PLAN"
+    ],
+    "tests_must_include": [
+      "postpaidEligibleCustomer_passes",
+      "postpaidIneligibleCustomer_throws",
+      "prepaidPlan_alwaysPasses"
+    ]
+  },
+  "review_readiness": {
+    "compliance_rules_to_consider": [],
+    "scope_creep_threshold_files": 3,
+    "must_have_pr_label": "ai-generated"
+  }
+}
