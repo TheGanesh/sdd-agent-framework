@@ -269,6 +269,16 @@ def call_llm_judge(prompt_path: Path, payload: dict) -> dict:
 
 def score_story(story_dir: Path, judge_mode: str) -> StoryScore:
     story_id = story_dir.name
+
+    if not story_dir.exists():
+        raise SystemExit(
+            f"No golden dataset for {story_id} at {story_dir}.\n"
+            f"  A fixture without a matching golden cannot be scored — there is no "
+            f"ground truth to compare against.\n"
+            f"  Create {story_dir}/ with story.md, expected_spec.md, "
+            f"expected_diff.patch, and rubric.json first."
+        )
+
     rubric = json.loads((story_dir / "rubric.json").read_text())
     fixture_dir = FIXTURES / story_id
 
@@ -408,6 +418,19 @@ def main() -> int:
         story_dirs = [GOLDEN / args.story]
     else:
         story_dirs = sorted(p for p in GOLDEN.iterdir() if p.is_dir())
+
+    # Warn about orphan fixtures (fixtures without a matching golden).
+    # These are silently uncoded — the runner has no ground truth to grade them against.
+    golden_ids = {p.name for p in GOLDEN.iterdir() if p.is_dir()}
+    fixture_ids = {p.name for p in FIXTURES.iterdir() if p.is_dir()}
+    orphans = sorted(fixture_ids - golden_ids)
+    if orphans:
+        print(
+            f"⚠️  Orphan fixture(s) found with no matching golden — ignored:\n"
+            f"    {orphans}\n"
+            f"    Add eval/golden/<STORY-ID>/ with story.md + expected_spec.md + "
+            f"expected_diff.patch + rubric.json to score these.\n"
+        )
 
     scores = [score_story(d, args.judge_mode) for d in story_dirs]
     print_scorecard(scores)

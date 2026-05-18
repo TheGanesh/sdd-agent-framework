@@ -1,0 +1,139 @@
+{
+  "generated_at": "20260518T015118Z",
+  "stories": [
+    {
+      "story_id": "COMM-101",
+      "type": "bug",
+      "weighted_total": 100.0,
+      "dimensions": {
+        "plan": {
+          "name": "plan_quality",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "files_hit": "2/2",
+            "keywords_hit": "3/3",
+            "acs_hit": "4/4"
+          }
+        },
+        "code": {
+          "name": "code_quality",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "expected_files": "2/2",
+            "extra_files": [],
+            "must_have_hits": "3/3",
+            "tests_present": "1/1",
+            "forbidden_present": []
+          }
+        },
+        "review": {
+          "name": "review_readiness",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "verdict": "APPROVE",
+            "extra_files": [],
+            "compliance_rules_to_consider": [
+              "CPNI-02"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "story_id": "COMM-102",
+      "type": "feature",
+      "weighted_total": 75.0,
+      "dimensions": {
+        "plan": {
+          "name": "plan_quality",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "files_hit": "2/2",
+            "keywords_hit": "4/4",
+            "acs_hit": "5/5"
+          }
+        },
+        "code": {
+          "name": "code_quality",
+          "score_0_to_100": 50,
+          "findings": [
+            "diff missing expected file changes: ['app/src/test/java/com/example/commerce/controller/OrderControllerTest.java', 'app/src/test/java/com/example/commerce/service/OrderServiceTest.java']",
+            "required test methods missing: ['cancelOrder_marksCreatedOrderAsCancelled', 'cancelOrder_rejectsAlreadyCancelledOrder', 'cancelOrder_rejectsConfirmedOrder', 'cancel_returnsCancelledOrder']"
+          ],
+          "details": {
+            "expected_files": "2/4",
+            "extra_files": [],
+            "must_have_hits": "3/3",
+            "tests_present": "0/4",
+            "forbidden_present": []
+          }
+        },
+        "review": {
+          "name": "review_readiness",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "verdict": "APPROVE",
+            "extra_files": [],
+            "compliance_rules_to_consider": [
+              "CPNI-03"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "story_id": "COMM-103",
+      "type": "refactor",
+      "weighted_total": 89.5,
+      "dimensions": {
+        "plan": {
+          "name": "plan_quality",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "files_hit": "2/2",
+            "keywords_hit": "3/3",
+            "acs_hit": "5/5"
+          }
+        },
+        "code": {
+          "name": "code_quality",
+          "score_0_to_100": 94,
+          "findings": [
+            "scope creep \u2014 files modified outside spec: ['app/src/main/java/com/example/commerce/util/StrayHelper.java']",
+            "too many files changed: 4 > max 3"
+          ],
+          "details": {
+            "expected_files": "3/3",
+            "extra_files": [
+              "app/src/main/java/com/example/commerce/util/StrayHelper.java"
+            ],
+            "must_have_hits": "3/3",
+            "tests_present": "3/3",
+            "forbidden_present": []
+          }
+        },
+        "review": {
+          "name": "review_readiness",
+          "score_0_to_100": 75,
+          "findings": [
+            "scope creep gate: 4 files changed (threshold 3)"
+          ],
+          "details": {
+            "verdict": "APPROVE_WITH_NITS",
+            "extra_files": [
+              "app/src/main/java/com/example/commerce/util/StrayHelper.java"
+            ],
+            "compliance_rules_to_consider": []
+          }
+        }
+      }
+    }
+  ],
+  "average_weighted_total": 88.17
+}

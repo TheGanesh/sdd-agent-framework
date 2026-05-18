@@ -121,7 +121,69 @@ eval/golden/COMM-101/
 
 **Do this now.** Open [`eval/golden/COMM-101/rubric.json`](../eval/golden/COMM-101/rubric.json). Read every key. The shape is identical for COMM-102 and COMM-103. Once you understand one rubric, you understand all of them.
 
+### "But aren't both folders static? Where does the quality signal come from?"
+
+Excellent question — this trips up almost everyone first time through. Here's the truth:
+
+```
+eval/golden/COMM-101/      ← STATIC. The frozen test case. Like @Test code in JUnit.
+                             Changes only when you intentionally curate new ones.
+
+eval/fixtures/COMM-101/    ← DYNAMIC in production. Pre-baked in this demo.
+                             It's what the agent PRODUCED this run.
+                             In real use it's overwritten every time the agent runs.
+```
+
+**JUnit analogy that makes it click:**
+```java
+@Test
+void calculator_adds() {
+    int actual = calculator.add(40, 2);   // ← DYNAMIC: runs your code (= fixture)
+    assertEquals(42, actual);             // ← STATIC: the right answer (= golden)
+}
+```
+
+The static golden is the bar to clear. The dynamic fixture is "what the agent did this time." The scorer compares the two and produces a number. **That number is the quality signal.**
+
+In this demo, I hand-wrote three fixtures so you can see three failure modes (clean pass, missing test, scope creep) without spinning up a real LLM. In production, an agent run *overwrites* `eval/fixtures/COMM-101/agent_diff.patch` with whatever it produced — and the same scorer code, against the same static golden, gives you a fresh score that says "this version of the agent is better/worse than last time."
+
 > **Mental model check:** if you wanted to add a 4th golden ticket tomorrow, what 4 files would you create? (You should be able to answer without looking back.)
+
+### "Wait — what if the fix is already in main? Won't the agent just produce an empty diff?"
+
+This is the **most important question** you can ask about code-agent evals, and it has a real name: **base-state divergence**. Once a JIRA fix is merged into `app/`, the agent has nothing to do for that ticket. Its output would be an empty diff, and the eval — which expects a specific change — would collapse.
+
+**This is the central design problem of code-agent evals.** SWE-bench (the canonical academic benchmark) is built entirely around solving it.
+
+**The fix**: each golden carries a `base_commit` field. The eval is run against a snapshot of the codebase **as it was BEFORE the fix was merged**. The agent is essentially time-travelled back to the moment the ticket was opened.
+
+```
+Eval question:    "Given this JIRA story, would the agent have produced the right fix?"
+Only makes sense: when the agent sees the codebase WITHOUT the fix.
+Production fix:   per-ticket base_commit pinning + checkout into a sandbox.
+```
+
+**Try the validator** that catches this in the skeleton:
+
+```bash
+# Confirm app/ is in the pre-fix state for all 3 stories
+for s in COMM-101 COMM-102 COMM-103; do
+  python3 eval/utils/prepare_base_state.py --story $s --strategy verify-only
+done
+# → ✅ all three: "eval is VALID against current app/"
+
+# Now simulate "I merged COMM-102 to main" by manually adding the cancel endpoint
+# to app/src/main/java/com/example/commerce/controller/OrderController.java
+# (add: @PostMapping("/{id}/cancel") public OrderResponse cancel(...) { ... })
+
+# Re-run the validator:
+python3 eval/utils/prepare_base_state.py --story COMM-102 --strategy verify-only
+# → ❌ "app/ is NOT in the pre-fix state — the fix appears to be already merged."
+```
+
+The validator refuses to let you run an invalid eval. In production (Stage C with the Docker sandbox), the runner would automatically `git checkout <base_commit>` per story before invoking the agent — same idea, fully automated.
+
+**Why the demo runner sidesteps this**: the simple Python runner at `eval/runners/run_eval.py` doesn't actually run the agent — it just text-compares pre-baked fixtures against goldens. The codebase state never matters because no agent ever looks at it. The `mock_agent.py` from Chapter 7 similarly doesn't read `app/`. This is the teaching shortcut that hides the issue. Stage C of the Inspect AI module is where it becomes real and unavoidable.
 
 ---
 
@@ -149,9 +211,11 @@ Open [`agent/scaffolding/planner.md`](../agent/scaffolding/planner.md), [`implem
 
 Open [`eval/runners/run_eval.py`](../eval/runners/run_eval.py). Don't read every line — skim the top-level structure.
 
+> 🔑 **Remember the static/dynamic split from Chapter 4.** The runner reads from two folders. `eval/golden/` is frozen (the test cases). `eval/fixtures/` is what the agent produced (frozen in this demo, overwritten on every real agent run). The runner compares the two — that comparison is what produces the score.
+
 **The flow:**
-1. For each folder in `eval/golden/COMM-*`, load the story, expected spec, expected diff, rubric.
-2. Load the matching `eval/fixtures/COMM-*/agent_spec.md` and `agent_diff.patch`. This is what the agent **actually produced**. (In the demo it's pre-baked; in production it'd be the output of an agent run.)
+1. For each folder in `eval/golden/COMM-*`, load the story, expected spec, expected diff, rubric. **(Static — these are your test cases.)**
+2. Load the matching `eval/fixtures/COMM-*/agent_spec.md` and `agent_diff.patch`. **(In production this is fresh output from the agent run that just finished. In this demo it's pre-baked so you can see scoring behaviour without an agent.)**
 3. Score on three dimensions:
    - `score_plan()` — does the agent's spec mention the files/keywords/ACs the rubric requires?
    - `score_code()` — does the agent's diff change the right files? Contain the required substrings? Include the required test methods? Avoid forbidden patterns?
@@ -191,24 +255,40 @@ AVERAGE                                          92.67
 
 **Step 4 — verify the findings against the fixtures.** Open [`eval/fixtures/COMM-102/agent_diff.patch`](../eval/fixtures/COMM-102/agent_diff.patch). Search for `OrderControllerTest`. It's not there — the agent skipped that file. Now open [`eval/fixtures/COMM-103/agent_diff.patch`](../eval/fixtures/COMM-103/agent_diff.patch). Search for `INCOMPATIBLE_PHONE_PLAN`. There it is — but it shouldn't be in this ticket's diff.
 
-**Step 5 — experience Loop 2 (agent-improvement).** Pretend you fixed the COMM-102 agent so it now produces a complete diff. Edit `eval/fixtures/COMM-102/agent_diff.patch` and append this fake completion (it doesn't have to compile — the runner only does substring checks):
-```
-diff --git a/app/src/test/java/com/example/commerce/controller/OrderControllerTest.java b/app/src/test/java/com/example/commerce/controller/OrderControllerTest.java
-new file mode 100644
-+++ b/app/src/test/java/com/example/commerce/controller/OrderControllerTest.java
-@@ -0,0 +1,5 @@
-+@WebMvcTest(OrderController.class)
-+class OrderControllerTest {
-+    @Test void cancel_returnsCancelledOrder() {}
-+}
-```
+**Step 5 — experience Loop 2 (agent-improvement) using `mock_agent.py`.**
 
-**Step 6 — re-run with baseline diff.** Find your most recent scorecard in `eval/baselines/`, then:
+Until now you've seen scores against a frozen set of fixtures. To really get it, you need to SEE the scores move as the "agent" changes. There's a script that simulates that — [`eval/mock_agent.py`](../eval/mock_agent.py). It's a fake agent: it doesn't call an LLM, it just writes fixtures of varying quality into `eval/fixtures/`. Then you re-run the scorer and watch the numbers move.
+
+Run this sequence and watch the average score on each pass:
+
 ```bash
-python3 eval/runners/run_eval.py --baseline eval/baselines/scorecard-<TIMESTAMP>.json
+# A. Simulate a perfect agent version
+python3 eval/mock_agent.py --version good
+python3 eval/runners/run_eval.py | head -10
+# Expect: all 3 stories score 100, AVERAGE = 100.00
+
+# B. Simulate a buggy agent that forgets to write test files
+python3 eval/mock_agent.py --version buggy
+python3 eval/runners/run_eval.py | head -10
+# Expect: code_quality column drops to ~50, AVERAGE ≈ 76
+
+# C. Simulate an agent with scope creep
+python3 eval/mock_agent.py --version creep
+python3 eval/runners/run_eval.py | head -10
+# Expect: review_readiness column drops to 75, AVERAGE ≈ 89
+
+# D. Restore the original pedagogical mix
+python3 eval/mock_agent.py --version demo
+python3 eval/runners/run_eval.py | head -10
 ```
 
-You should see COMM-102's score jump to 100, and the regression-diff at the bottom shows `COMM-102: 91.00 → 100.00 ↑ +9.00`. **That diff is Loop 2 in action.**
+**This is the moment the framework clicks.** The goldens didn't change. The scorer code didn't change. The only thing that changed between runs was the *fixture* — what the (mock) agent produced. The score moved with the agent. **That number moving is the entire quality signal.** In production, the "mock agent" is replaced by the real agent (Claude / GPT / etc.) and the same exact loop runs.
+
+**Step 6 — see the regression diff format.** Now that you've changed the fixtures back and forth, you have several scorecards in `eval/baselines/`. Grab any two and compare:
+```bash
+python3 eval/runners/run_eval.py --baseline eval/baselines/scorecard-<EARLIER_TIMESTAMP>.json
+```
+The regression-diff section at the bottom shows `COMM-XXX: <old> → <new> ↑/↓ <delta>`. **That diff is what CI would block on.**
 
 **Step 7 — undo your edit** so the baseline state is preserved.
 

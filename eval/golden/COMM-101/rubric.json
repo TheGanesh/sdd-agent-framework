@@ -1,6 +1,8 @@
 {
   "story_id": "COMM-101",
   "type": "bug",
+  "base_commit": "PRE-COMM-101",
+  "base_commit_note": "SHA (or ref) of app/ immediately BEFORE this fix was merged. The agent must run against THIS snapshot — not against main — otherwise the fix already exists and the eval is invalid (base-state divergence). In a real repo this is a real git SHA; here it's a placeholder because the demo app/ is permanently in the pre-fix state for all 3 demo stories.",
   "weights": {
     "plan_quality": 0.20,
     "code_quality": 0.50,

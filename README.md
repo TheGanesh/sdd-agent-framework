@@ -50,6 +50,10 @@ sdd-agent-framework/
 ├── agent/                   The AI agent prompts and the context they read
 │
 ├── eval/                    Hand-rolled Python eval runner (for LEARNING the concepts)
+│   ├── golden/              ← STATIC test cases (frozen "right answers")
+│   ├── fixtures/            ← DYNAMIC in production — what the agent produced this run
+│   │                          (pre-baked here so the demo runs without a real agent)
+│   └── runners/             Compares fixtures vs golden → scorecard
 ├── inspect-evals/           Production-grade evals using Inspect AI (for REAL use)
 │
 ├── metrics/                 What leadership sees on the dashboard

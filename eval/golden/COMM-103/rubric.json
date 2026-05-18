@@ -1,6 +1,8 @@
 {
   "story_id": "COMM-103",
   "type": "refactor",
+  "base_commit": "PRE-COMM-103",
+  "base_commit_note": "SHA (or ref) of app/ immediately BEFORE this fix was merged. The agent must run against THIS snapshot. Refactors are especially sensitive — if EligibilityService already exists in main, the agent will produce a no-op diff. Always pin the base commit; never eval against main.",
   "weights": {
     "plan_quality": 0.20,
     "code_quality": 0.50,

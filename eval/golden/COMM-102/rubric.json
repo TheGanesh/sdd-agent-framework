@@ -1,6 +1,8 @@
 {
   "story_id": "COMM-102",
   "type": "feature",
+  "base_commit": "PRE-COMM-102",
+  "base_commit_note": "SHA (or ref) of app/ immediately BEFORE this fix was merged. The agent must run against THIS snapshot. If COMM-102 has been merged to main, you cannot evaluate the agent against main — the cancel endpoint already exists, the agent will produce an empty diff, and the score will collapse. This is base-state divergence (SWE-bench terminology).",
   "weights": {
     "plan_quality": 0.20,
     "code_quality": 0.50,

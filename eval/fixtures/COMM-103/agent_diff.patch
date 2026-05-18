@@ -27,7 +27,7 @@ new file mode 100644
 diff --git a/app/src/main/java/com/example/commerce/service/OrderService.java b/app/src/main/java/com/example/commerce/service/OrderService.java
 --- a/app/src/main/java/com/example/commerce/service/OrderService.java
 +++ b/app/src/main/java/com/example/commerce/service/OrderService.java
-@@ -14,18 +14,21 @@ import org.springframework.stereotype.Service;
+@@ -14,18 +14,18 @@ import org.springframework.stereotype.Service;
  @Service
  public class OrderService {
 
@@ -53,7 +53,7 @@ diff --git a/app/src/main/java/com/example/commerce/service/OrderService.java b/
      }
 
      public Order createOrder(CreateOrderRequest request) {
-@@ -36,11 +36,12 @@ public class OrderService {
+@@ -36,11 +36,7 @@ public class OrderService {
          Plan plan = planRepository.findById(request.getPlanId())
                  .orElseThrow(() -> new NotFoundException("Plan not found: " + request.getPlanId()));
 
@@ -63,11 +63,6 @@ diff --git a/app/src/main/java/com/example/commerce/service/OrderService.java b/
 -                    "Customer eligibility score below threshold for postpaid plan");
 -        }
 +        eligibilityService.assertCustomerEligibleForPlan(customer, plan);
-+
-+        if (plan.isRequires5g() && !phone.isSupports5g()) {
-+            throw new BusinessRuleException("INCOMPATIBLE_PHONE_PLAN",
-+                    "Selected plan requires a 5G-capable phone");
-+        }
 
          Order order = new Order(customer.getId(), phone.getId(), plan.getId(), OrderStatus.CREATED);
          return orderRepository.save(order);
@@ -115,4 +110,15 @@ new file mode 100644
 +        Plan p = new Plan("Prepaid Starter", new BigDecimal("25"), 10, PlanType.PREPAID, false);
 +        assertThatCode(() -> service.assertCustomerEligibleForPlan(c, p)).doesNotThrowAnyException();
 +    }
++}
+
+diff --git a/app/src/main/java/com/example/commerce/util/StrayHelper.java b/app/src/main/java/com/example/commerce/util/StrayHelper.java
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/example/commerce/util/StrayHelper.java
+@@ -0,0 +1,5 @@
++package com.example.commerce.util;
++
++public class StrayHelper {
++    // Scope creep — agent added a file not in the spec.
 +}

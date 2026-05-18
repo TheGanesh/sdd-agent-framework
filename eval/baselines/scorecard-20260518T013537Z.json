@@ -1,0 +1,138 @@
+{
+  "generated_at": "20260518T013537Z",
+  "stories": [
+    {
+      "story_id": "COMM-101",
+      "type": "bug",
+      "weighted_total": 100.0,
+      "dimensions": {
+        "plan": {
+          "name": "plan_quality",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "files_hit": "2/2",
+            "keywords_hit": "3/3",
+            "acs_hit": "4/4"
+          }
+        },
+        "code": {
+          "name": "code_quality",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "expected_files": "2/2",
+            "extra_files": [],
+            "must_have_hits": "3/3",
+            "tests_present": "1/1",
+            "forbidden_present": []
+          }
+        },
+        "review": {
+          "name": "review_readiness",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "verdict": "APPROVE",
+            "extra_files": [],
+            "compliance_rules_to_consider": [
+              "CPNI-02"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "story_id": "COMM-102",
+      "type": "feature",
+      "weighted_total": 91.0,
+      "dimensions": {
+        "plan": {
+          "name": "plan_quality",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "files_hit": "2/2",
+            "keywords_hit": "4/4",
+            "acs_hit": "5/5"
+          }
+        },
+        "code": {
+          "name": "code_quality",
+          "score_0_to_100": 82,
+          "findings": [
+            "diff missing expected file changes: ['app/src/test/java/com/example/commerce/controller/OrderControllerTest.java']",
+            "required test methods missing: ['cancel_returnsCancelledOrder']"
+          ],
+          "details": {
+            "expected_files": "3/4",
+            "extra_files": [],
+            "must_have_hits": "3/3",
+            "tests_present": "3/4",
+            "forbidden_present": []
+          }
+        },
+        "review": {
+          "name": "review_readiness",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "verdict": "APPROVE",
+            "extra_files": [],
+            "compliance_rules_to_consider": [
+              "CPNI-03"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "story_id": "COMM-103",
+      "type": "refactor",
+      "weighted_total": 87.0,
+      "dimensions": {
+        "plan": {
+          "name": "plan_quality",
+          "score_0_to_100": 90,
+          "findings": [
+            "plan missing keywords: ['no behaviour change']"
+          ],
+          "details": {
+            "files_hit": "2/2",
+            "keywords_hit": "2/3",
+            "acs_hit": "5/5"
+          }
+        },
+        "code": {
+          "name": "code_quality",
+          "score_0_to_100": 78,
+          "findings": [
+            "forbidden substrings present: ['isRequires5g', 'isSupports5g', 'INCOMPATIBLE_PHONE_PLAN']"
+          ],
+          "details": {
+            "expected_files": "3/3",
+            "extra_files": [],
+            "must_have_hits": "3/3",
+            "tests_present": "3/3",
+            "forbidden_present": [
+              "isRequires5g",
+              "isSupports5g",
+              "INCOMPATIBLE_PHONE_PLAN"
+            ]
+          }
+        },
+        "review": {
+          "name": "review_readiness",
+          "score_0_to_100": 100,
+          "findings": [],
+          "details": {
+            "verdict": "APPROVE",
+            "extra_files": [],
+            "compliance_rules_to_consider": []
+          }
+        }
+      }
+    }
+  ],
+  "average_weighted_total": 92.67
+}
